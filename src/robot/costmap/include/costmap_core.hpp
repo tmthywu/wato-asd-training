@@ -18,7 +18,6 @@ class CostmapCore {
     explicit CostmapCore(const rclcpp::Logger& logger);
 
     nav_msgs::msg::OccupancyGrid scanToCostmap(const sensor_msgs::msg::LaserScan::SharedPtr scan);
-    void updateOrigin(geometry_msgs::msg::Pose pose);
 
   private:
     rclcpp::Logger logger_;

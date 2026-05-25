@@ -3,8 +3,6 @@
 
 #include "costmap_core.hpp"
 #include "rclcpp/rclcpp.hpp"
-#include "std_msgs/msg/string.hpp"
-#include "sensor_msgs/msg/laser_scan.hpp"
 
 class CostmapNode : public rclcpp::Node
 {
@@ -18,7 +16,6 @@ private:
   robot::CostmapCore costmap_;
   rclcpp::Publisher<nav_msgs::msg::OccupancyGrid>::SharedPtr costmap_pub_;
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr laser_sub_;
-  // rclcpp::TimerBase::SharedPtr timer_;
 };
 
 #endif
