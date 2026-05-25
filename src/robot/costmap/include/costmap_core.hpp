@@ -24,7 +24,7 @@ class CostmapCore {
 
     double resolution_;
     int size_;
-    std::vector<int8_t> grid_2d_;
+    std::vector<std::vector<int8_t>> grid_2d_;
     geometry_msgs::msg::Pose origin_;
     double inflation_radius_;
     double max_cost_;
