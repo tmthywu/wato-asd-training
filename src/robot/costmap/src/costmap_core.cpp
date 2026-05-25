@@ -1,7 +1,5 @@
 #include "costmap_core.hpp"
 
-#include <cmath>
-
 namespace robot
 {
 
@@ -37,10 +35,9 @@ void CostmapCore::initializeCostmap() {
   max_cost_ = 100.0;
 }
 
-void CostmapCore::convertToGrid(double range, double angle, int &x_grid,
-                                int &y_grid) {
-  x_grid = (range * cos(angle) - origin_.position.x) / resolution_;
-  y_grid = (range * sin(angle) - origin_.position.y) / resolution_;
+void CostmapCore::convertToGrid(double range, double angle, int& x_grid, int& y_grid) {
+    x_grid = (range * std::cos(angle) - origin_.position.x) / resolution_;
+    y_grid = (range * std::sin(angle) - origin_.position.y) / resolution_;
 }
 
 void CostmapCore::markObstacle(int x_grid, int y_grid) {
