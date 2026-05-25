@@ -21,6 +21,8 @@ nav_msgs::msg::OccupancyGrid CostmapCore::scanToCostmap(const sensor_msgs::msg::
         }
     }
 
+    inflateObstacles();
+
     nav_msgs::msg::OccupancyGrid grid = createOccupancyGrid(scan);
     return grid;
 }
@@ -31,6 +33,8 @@ void CostmapCore::initializeCostmap() {
     grid_2d_.assign(size_ * size_, -1);
     origin_.position.x = -size_ / 2.0 * resolution_;
     origin_.position.y = -size_ / 2.0 * resolution_;
+    inflation_radius_ = 1.0;
+    max_cost_ = 100.0;
 }
 
 void CostmapCore::convertToGrid(double range, double angle, int& x_grid, int& y_grid) {
@@ -44,6 +48,41 @@ void CostmapCore::markObstacle(int x_grid, int y_grid) {
     }
 }
 
+void CostmapCore::inflateObstacles() {
+    int inflation_radius_cells = std::ceil(inflation_radius_ / resolution_);
+
+    std::vector<std::pair<int, int>> obstacle_cells;
+    for (int y = 0; y < size_; ++y) {
+        for (int x = 0; x < size_; ++x) {
+            if (grid_2d_[y * size_ + x] == 100) {
+                obstacle_cells.push_back({x, y});
+            }
+        }
+    }
+
+    for (const auto& obs : obstacle_cells) {
+        int ox = obs.first;
+        int oy = obs.second;
+
+        for (int dy = -inflation_radius_cells; dy <= inflation_radius_cells; ++dy) {
+            for (int dx = -inflation_radius_cells; dx <= inflation_radius_cells; ++dx) {
+                int nx = ox + dx;
+                int ny = oy + dy;
+
+                if (nx >= 0 && nx < size_ && ny >= 0 && ny < size_) {
+                    double distance = std::hypot(dx, dy) * resolution_;
+                    if (distance <= inflation_radius_) {
+                        int8_t cost = static_cast<int8_t>(max_cost_ * (1.0 - (distance / inflation_radius_)));
+                        int index = ny * size_ + nx;
+                        if (cost > grid_2d_[index]) {
+                            grid_2d_[index] = cost;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 nav_msgs::msg::OccupancyGrid CostmapCore::createOccupancyGrid(const sensor_msgs::msg::LaserScan::SharedPtr scan) {
     nav_msgs::msg::OccupancyGrid grid;

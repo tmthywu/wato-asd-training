@@ -27,11 +27,14 @@ class CostmapCore {
     int size_;
     std::vector<int8_t> grid_2d_;
     geometry_msgs::msg::Pose origin_;
+    double inflation_radius_;
+    double max_cost_;
 
 
     void initializeCostmap();
     void convertToGrid(double range, double angle, int& x_grid, int& y_grid);
     void markObstacle(int x_grid, int y_grid);
+    void inflateObstacles();
     nav_msgs::msg::OccupancyGrid createOccupancyGrid(const sensor_msgs::msg::LaserScan::SharedPtr scan);
 };
 
