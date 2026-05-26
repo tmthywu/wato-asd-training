@@ -67,12 +67,14 @@ PlannerCore::PlanResult PlannerCore::planPath(
     return result;
   }
 
-  if (isBlocked(map, start_cell)) {
+  if (isBlocked(map, start_cell) &&
+    !findNearestFreeCell(map, start_cell, kStartRecoveryRadiusCells, start_cell)) {
     result.status = PlanStatus::kStartBlocked;
     return result;
   }
 
-  if (isBlocked(map, goal_cell)) {
+  if (isBlocked(map, goal_cell) &&
+    !findNearestFreeCell(map, goal_cell, kGoalRecoveryRadiusCells, goal_cell)) {
     result.status = PlanStatus::kGoalBlocked;
     return result;
   }
@@ -111,7 +113,7 @@ PlannerCore::PlanResult PlannerCore::planPath(
         continue;
       }
 
-      const double tentative_g = current_g + movementCost(current, neighbor);
+      const double tentative_g = current_g + movementCost(map, current, neighbor);
       const auto previous_g = g_score.find(neighbor);
       if (previous_g == g_score.end() || tentative_g < previous_g->second) {
         came_from[neighbor] = current;
@@ -183,6 +185,31 @@ bool PlannerCore::isBlocked(const nav_msgs::msg::OccupancyGrid & map, const Cell
   return map.data[flattenIndex(map, cell)] >= kOccupiedThreshold;
 }
 
+bool PlannerCore::findNearestFreeCell(
+  const nav_msgs::msg::OccupancyGrid & map,
+  const CellIndex & origin,
+  int max_radius,
+  CellIndex & free_cell) const
+{
+  for (int radius = 1; radius <= max_radius; ++radius) {
+    for (int dy = -radius; dy <= radius; ++dy) {
+      for (int dx = -radius; dx <= radius; ++dx) {
+        if (dx == 0 && dy == 0) {
+          continue;
+        }
+
+        const CellIndex candidate(origin.x + dx, origin.y + dy);
+        if (isInBounds(map, candidate) && !isBlocked(map, candidate)) {
+          free_cell = candidate;
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
 std::size_t PlannerCore::flattenIndex(
   const nav_msgs::msg::OccupancyGrid & map,
   const CellIndex & cell) const
@@ -200,13 +227,48 @@ double PlannerCore::heuristic(const CellIndex & from, const CellIndex & to) cons
   return static_cast<double>(max_delta) + (std::sqrt(2.0) - 1.0) * min_delta;
 }
 
-double PlannerCore::movementCost(const CellIndex & from, const CellIndex & to) const
+double PlannerCore::movementCost(
+  const nav_msgs::msg::OccupancyGrid & map,
+  const CellIndex & from,
+  const CellIndex & to) const
 {
+  double cost = 1.0;
   if (from.x != to.x && from.y != to.y) {
-    return std::sqrt(2.0);
+    cost = std::sqrt(2.0);
   }
 
-  return 1.0;
+  return cost + clearancePenalty(map, to);
+}
+
+double PlannerCore::clearancePenalty(
+  const nav_msgs::msg::OccupancyGrid & map,
+  const CellIndex & cell) const
+{
+  double penalty = 0.0;
+  for (int dy = -kClearancePenaltyRadiusCells; dy <= kClearancePenaltyRadiusCells; ++dy) {
+    for (int dx = -kClearancePenaltyRadiusCells; dx <= kClearancePenaltyRadiusCells; ++dx) {
+      if (dx == 0 && dy == 0) {
+        continue;
+      }
+
+      const double distance_cells = std::hypot(static_cast<double>(dx), static_cast<double>(dy));
+      if (distance_cells > kClearancePenaltyRadiusCells) {
+        continue;
+      }
+
+      const CellIndex nearby(cell.x + dx, cell.y + dy);
+      if (!isBlocked(map, nearby)) {
+        continue;
+      }
+
+      const double nearby_penalty =
+        kClearancePenaltyScale *
+        (static_cast<double>(kClearancePenaltyRadiusCells) + 1.0 - distance_cells);
+      penalty = std::max(penalty, nearby_penalty);
+    }
+  }
+
+  return penalty;
 }
 
 std::vector<CellIndex> PlannerCore::neighbors(

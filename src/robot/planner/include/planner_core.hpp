@@ -74,6 +74,10 @@ class PlannerCore {
   private:
     // Map memory stores obstacle and inflation cells as positive costs.
     static constexpr int8_t kOccupiedThreshold = 1;
+    static constexpr int kClearancePenaltyRadiusCells = 6;
+    static constexpr double kClearancePenaltyScale = 4.0;
+    static constexpr int kStartRecoveryRadiusCells = 10;
+    static constexpr int kGoalRecoveryRadiusCells = 15;
 
     rclcpp::Logger logger_;
 
@@ -87,9 +91,18 @@ class PlannerCore {
       const CellIndex & cell) const;
     bool isInBounds(const nav_msgs::msg::OccupancyGrid & map, const CellIndex & cell) const;
     bool isBlocked(const nav_msgs::msg::OccupancyGrid & map, const CellIndex & cell) const;
+    bool findNearestFreeCell(
+      const nav_msgs::msg::OccupancyGrid & map,
+      const CellIndex & origin,
+      int max_radius,
+      CellIndex & free_cell) const;
     std::size_t flattenIndex(const nav_msgs::msg::OccupancyGrid & map, const CellIndex & cell) const;
     double heuristic(const CellIndex & from, const CellIndex & to) const;
-    double movementCost(const CellIndex & from, const CellIndex & to) const;
+    double movementCost(
+      const nav_msgs::msg::OccupancyGrid & map,
+      const CellIndex & from,
+      const CellIndex & to) const;
+    double clearancePenalty(const nav_msgs::msg::OccupancyGrid & map, const CellIndex & cell) const;
     std::vector<CellIndex> neighbors(
       const nav_msgs::msg::OccupancyGrid & map,
       const CellIndex & cell) const;

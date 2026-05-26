@@ -58,6 +58,7 @@ void PlannerNode::timerCallback()
     RCLCPP_INFO(this->get_logger(), "Goal reached");
     state_ = State::kWaitingForGoal;
     has_goal_ = false;
+    publishPath({});
     return;
   }
 
