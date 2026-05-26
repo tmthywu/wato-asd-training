@@ -85,6 +85,7 @@ namespace robot
   {
     latest_costmap_ = *costmap;
     costmap_updated_ = true;
+    update_map_ = true;
   }
 
   nav_msgs::msg::OccupancyGrid MapMemoryCore::getGlobalMap() const
